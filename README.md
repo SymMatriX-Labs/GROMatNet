@@ -1,12 +1,12 @@
-# Physically-Aware Geometrical Deep Learning Framework for Heusler Compounds
+# Physics-Guided Geometrical Graph Neural Network with Orbital-Inspired Representations for Formation Energy Prediction
 
-Official implementation of **HeuGNet** developed by **SymMatriX Labs**, a physics-informed Graph Neural Network designed for formation energy prediction in Heusler compounds.
+Official implementation of **GROMatNet** (Graph Representation and Orbital-based Materials Network) developed by **SymMatriX Labs**, a physics-guided Graph Neural Network designed for formation energy prediction across crystal families, including metal-ternary (MMM) intermetallics, Heusler, Pyrochlore, and Skutterudite compounds.
 
 This repository accompanies the manuscript:
 
-> **Physically-aware Geometrical Deep Learning Framework for Heusler Compounds**
+> **A Physics-Guided Geometrical Graph Neural Network with Orbital-Inspired Representations for Formation Energy Prediction**
 >
-> Submitted to *Journal of Chemical Information and Modeling (JCIM).*
+> Submitted to *Neural Computing and Applications (NCAA).*
 
 ---
 
@@ -26,11 +26,13 @@ This repository accompanies the manuscript:
 
 # Introduction
 
-The attached software package represents the **Heusler Graph Network (HeuGNet)**, a physics-informed graph neural network that integrates materials science knowledge with geometric deep learning to predict the formation energy of Heusler compounds.
+The attached software package represents **GROMatNet (Graph Representation and Orbital-based Materials Network)**, a physics-guided graph neural network that integrates materials science knowledge with geometric deep learning to predict the formation energy of crystalline materials.
 
-HeuGNet extends conventional graph neural network architectures by incorporating physically meaningful atomic descriptors alongside geometric message passing, enabling improved predictive performance while preserving scientific interpretability.
+GROMatNet constructs crystal graphs via Voronoi tessellation and enriches atomic representations by combining learnable atomic embeddings with Slater-Type Orbital (STO)-inspired exponential transformations of Pauling electronegativity, alongside ten physically relevant elemental descriptors. Local three-dimensional coordination environments are captured through stacked Triplet Interaction Blocks that fuse Gaussian radial basis distance encodings, Fourier-based bond-angle embeddings, and central-atom features via gated residual updates, followed by a dual attentional-and-mean pooling readout.
 
-The repository contains the implementation corresponding to the manuscript, including the primary Physics-Informed HeuGNet notebook, the explainability workflow, pre-trained model checkpoints, and the processed dataset required for reproducing the reported experiments.
+The model is trained on a specialized dataset of 8,129 metal-ternary (MMM) compounds from the Materials Project and is further benchmarked — both trained from scratch and via transfer learning from the MMM-pretrained model — on three structurally and chemically distinct crystal families: **Heusler** (1,766 structures), **Pyrochlore** (184 structures), and **Skutterudite** (75 structures).
+
+The repository contains the implementation corresponding to the manuscript, including the primary Physics-Informed GROMatNet notebook, baseline/benchmark model comparisons (CGCNN, MEGNet, SchNet), the cross-family transfer-learning workflow, the explainability workflow, pre-trained model checkpoints, and the processed datasets required for reproducing the reported experiments.
 
 ---
 
@@ -57,15 +59,14 @@ A CUDA-enabled GPU is recommended for efficient model training and inference.
 
 # Dataset
 
-The dataset used in this study is provided within the repository.
+The datasets used in this study are provided within the repository. All crystal structures and associated properties were sourced from the Materials Project database via its REST API.
 
-It contains:
+- **MMM_dataset.csv** — the primary training dataset of 8,129 ternary intermetallic (MMM) compounds (stoichiometric forms X₂YZ and XYZ) with target formation energies.
+- **Heusler_dataset.csv, Pyrochlore_dataset.csv, Skutterudite_dataset.csv** — cross-family benchmark datasets (1,766 / 184 / 75 structures respectively) used for scratch-training and MMM-pretrained fine-tuning experiments, with no overlap against the MMM dataset.
+- **cif_files/** containing the corresponding crystal structures (Crystallographic Information Files) for all datasets above.
+- **graphs_enhanced.pt**, a preprocessed graph dataset (constructed via Voronoi tessellation) generated from the crystal structures and used directly as input to the GROMatNet framework.
 
-- **Heusler_dataset.csv** containing the material information and target formation energies.
-- **cif_files/** containing the corresponding crystal structures.
-- **graphs_enhanced.pt**, a preprocessed graph dataset generated from the crystal structures and used directly as input to the HeuGNet framework.
-
-The supplied graph dataset eliminates the need for repeated graph construction, enabling direct reproduction of the experiments presented in the accompanying manuscript.
+The supplied graph datasets eliminate the need for repeated graph construction, enabling direct reproduction of the within-family and cross-family experiments presented in the accompanying manuscript.
 
 ---
 
@@ -74,13 +75,13 @@ The supplied graph dataset eliminates the need for repeated graph construction, 
 Clone the repository
 
 ```bash
-git clone https://github.com/SymMatriX-Labs/HeuGNet.git
+git clone https://github.com/SymMatriX-Labs/GROMatNet.git
 ```
 
 Move into the project directory
 
 ```bash
-cd HeuGNet
+cd GROMatNet
 ```
 
 Install the required Python dependencies
@@ -96,7 +97,7 @@ pip install -r requirements.txt
 The complete implementation of the proposed framework is available in
 
 ```
-Notebooks/HeuGNet_PhysicsInformed.ipynb
+Notebooks/GROMatNet_PhysicsInformed.ipynb
 ```
 
 The notebook performs:
@@ -108,9 +109,17 @@ The notebook performs:
 - testing
 - performance evaluation
 
+Cross-family benchmarking and transfer-learning experiments (scratch-training vs. MMM-pretrained fine-tuning on Heusler, Pyrochlore, and Skutterudite datasets) are available in
+
+```
+Notebooks/GROMatNet_CrossFamily_TransferLearning.ipynb
+```
+
 ---
 
 # Pre-trained Models
+
+## MMM Dataset Checkpoints
 
 Three trained checkpoints used during this study are provided.
 
@@ -118,7 +127,17 @@ Three trained checkpoints used during this study are provided.
 |-------|-------------|
 | Data-Driven GNN | Baseline graph neural network |
 | Feature-Transformed GNN | Enhanced feature representation model |
-| Physics-Informed HeuGNet | Final proposed model reported in the manuscript |
+| Physics-Informed GROMatNet | Final proposed model reported in the manuscript |
+
+## Cross-Family Checkpoints
+
+Additional checkpoints are provided for the Heusler, Pyrochlore, and Skutterudite benchmarks, each trained from scratch and via MMM-pretrained fine-tuning:
+
+| Family | Scratch-trained | MMM-pretrained (fine-tuned) |
+|--------|------------------|------------------------------|
+| Heusler | ✔ | ✔ |
+| Pyrochlore | ✔ | ✔ |
+| Skutterudite | ✔ | ✔ |
 
 These checkpoints may be loaded directly for inference or further evaluation without retraining.
 
@@ -129,10 +148,10 @@ These checkpoints may be loaded directly for inference or further evaluation wit
 The repository additionally includes
 
 ```
-Notebooks/HeuGNet_Explainability.ipynb
+Notebooks/GROMatNet_Explainability.ipynb
 ```
 
-which contains the explainability workflow used to analyse the predictions of the proposed HeuGNet model and investigate the learned representations reported in the manuscript.
+which contains the explainability workflow used to analyse the predictions of the proposed GROMatNet model and investigate the learned representations reported in the manuscript, including linear probing, Centered Kernel Alignment (CKA), Integrated Gradients, Grad-CAM, and GNNExplainer analyses.
 
 ---
 
